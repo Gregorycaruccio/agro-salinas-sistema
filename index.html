@@ -12,7 +12,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#1B432E">
     <title>Catálogo Digital | Agro Salinas</title>
-    <link rel="stylesheet" href="style.css?v=7.9">
+    <link rel="stylesheet" href="style.css?v=8.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -297,6 +297,26 @@
 
     <!-- LISTAGEM DE PRODUTOS -->
     <main class="products-section">
+        <!-- BANNER INTELIGENTE: REPETIR ÚLTIMO PEDIDO (FIDELIZAÇÃO & RECOMPRA) -->
+        <section class="reorder-banner-section" id="reorder-banner-section" style="display: none;">
+            <div class="reorder-banner-card">
+                <div class="reorder-banner-left">
+                    <span class="reorder-icon">🐾</span>
+                    <div class="reorder-texts">
+                        <span class="reorder-badge">SEU PET JÁ ESTÁ COM FOME?</span>
+                        <h3 class="reorder-title">Repetir seu último pedido?</h3>
+                        <p class="reorder-summary" id="reorder-summary-text">Carregando itens do seu pedido anterior...</p>
+                    </div>
+                </div>
+                <div class="reorder-banner-actions">
+                    <button type="button" class="btn-reorder-repeat" onclick="repeatLastOrder()">
+                        <span>🔁 Repetir Pedido</span>
+                    </button>
+                    <button type="button" class="btn-reorder-dismiss" onclick="dismissReorderBanner()" title="Dispensar sugestão" aria-label="Fechar">✕</button>
+                </div>
+            </div>
+        </section>
+
         <!-- SEÇÃO: OFERTAS DA SEMANA (CARROSSEL DE DESTAQUE NA HOME) -->
         <section class="weekly-offers-section" id="weekly-offers-section" aria-label="Ofertas da Semana">
             <div class="weekly-offers-header">
@@ -322,6 +342,82 @@
                     <!-- Injetado dinamicamente via JS -->
                 </div>
                 <button type="button" class="carousel-nav-btn next" onclick="scrollOffersCarousel(1)" aria-label="Próximas ofertas" title="Próximo">›</button>
+            </div>
+        </section>
+
+        <!-- SEÇÃO: MARCAS MAIS PROCURADAS (FILTRO RÁPIDO) -->
+        <section class="popular-brands-section" id="popular-brands-section">
+            <div class="popular-brands-inner">
+                <span class="brands-title-pill">Marcas Populares:</span>
+                <div class="popular-brands-scroll" id="popular-brands-scroll">
+                    <button type="button" class="brand-pill" onclick="filterByBrand('Gran Plus')">Gran Plus</button>
+                    <button type="button" class="brand-pill" onclick="filterByBrand('Tutano')">Tutano</button>
+                    <button type="button" class="brand-pill" onclick="filterByBrand('Golden')">Golden</button>
+                    <button type="button" class="brand-pill" onclick="filterByBrand('Premier')">Premier</button>
+                    <button type="button" class="brand-pill" onclick="filterByBrand('Kocker')">Kocker</button>
+                    <button type="button" class="brand-pill" onclick="filterByBrand('Canister')">Canister</button>
+                    <button type="button" class="brand-pill" onclick="filterByBrand('Snow Cat')">Snow Cat</button>
+                    <button type="button" class="brand-pill" onclick="filterByBrand('Bravecto')">Bravecto</button>
+                    <button type="button" class="brand-pill" onclick="filterByBrand('Whiskas')">Whiskas</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEÇÃO DE SELOS DE CONFIANÇA & PROVA SOCIAL (TRUST BADGES) -->
+        <section class="trust-badges-section" id="trust-badges-section">
+            <div class="trust-badges-container">
+                <div class="trust-badge-card">
+                    <div class="trust-badge-icon-box">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="1" y="3" width="15" height="13"></rect>
+                            <polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon>
+                            <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                            <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                        </svg>
+                    </div>
+                    <div class="trust-badge-content">
+                        <strong>Entrega no Portão</strong>
+                        <span>Entregas a partir das 18h em Salinas e Cidreira</span>
+                    </div>
+                </div>
+
+                <div class="trust-badge-card">
+                    <div class="trust-badge-icon-box">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                            <line x1="2" y1="10" x2="22" y2="10"></line>
+                        </svg>
+                    </div>
+                    <div class="trust-badge-content">
+                        <strong>Pague na Entrega</strong>
+                        <span>Pix, Cartão de Crédito/Débito ou Dinheiro com troco</span>
+                    </div>
+                </div>
+
+                <div class="trust-badge-card">
+                    <div class="trust-badge-icon-box">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                        </svg>
+                    </div>
+                    <div class="trust-badge-content">
+                        <strong>Loja Tradicional</strong>
+                        <span>Ponto físico de confiança e tradição em Salinas</span>
+                    </div>
+                </div>
+
+                <div class="trust-badge-card">
+                    <div class="trust-badge-icon-box">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2z"/>
+                        </svg>
+                    </div>
+                    <div class="trust-badge-content">
+                        <strong>Atendimento Direto</strong>
+                        <span>Dúvidas sobre ração e peso? Fale no WhatsApp</span>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -429,8 +525,29 @@
             
             <!-- CORPO ROLÁVEL: ITENS FIXOS SEM SCROLL NO CARD + OPÇÃO DE ENTREGA + FORMA DE PAGAMENTO -->
             <div class="drawer-scrollable-body" id="drawer-scrollable-body">
+                <!-- BARRA DINÂMICA DE BENEFÍCIO / META DE ENTREGA -->
+                <div class="cart-goal-card" id="cart-goal-card" style="display: none;">
+                    <div class="cart-goal-top">
+                        <span class="cart-goal-icon">🚚</span>
+                        <span class="cart-goal-text" id="cart-goal-text">Adicione itens para calcular entrega</span>
+                    </div>
+                    <div class="cart-goal-track">
+                        <div class="cart-goal-fill" id="cart-goal-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+
                 <div class="cart-items-list" id="cart-items-list">
                     <!-- Itens injetados via JS -->
+                </div>
+
+                <!-- CAMPO DE CUPOM DE DESCONTO -->
+                <div class="cart-coupon-card" id="cart-coupon-card">
+                    <div class="coupon-input-group">
+                        <span class="coupon-icon-tag">🎟️</span>
+                        <input type="text" id="cart-coupon-input" placeholder="Possui cupom? Digite aqui" maxlength="20" autocomplete="off" autocapitalize="characters">
+                        <button type="button" id="btn-apply-coupon" onclick="handleApplyCoupon()">Aplicar</button>
+                    </div>
+                    <div class="coupon-feedback" id="coupon-feedback" style="display: none;"></div>
                 </div>
 
                 <!-- SUGESTÕES CROSS-SELL PARA AUMENTAR TICKET MÉDIO -->
@@ -491,6 +608,14 @@
                         <div class="form-row-compact">
                             <div class="form-group-compact">
                                 <label for="checkout-neighborhood">Bairro *</label>
+                                <div class="quick-neighborhood-chips" id="quick-neighborhood-chips">
+                                    <button type="button" class="neigh-chip" onclick="setCheckoutNeighborhood('Salinas')">Salinas</button>
+                                    <button type="button" class="neigh-chip" onclick="setCheckoutNeighborhood('Cidreira Centro')">Cidreira Centro</button>
+                                    <button type="button" class="neigh-chip" onclick="setCheckoutNeighborhood('Fortaleza')">Fortaleza</button>
+                                    <button type="button" class="neigh-chip" onclick="setCheckoutNeighborhood('Costa do Sol')">Costa do Sol</button>
+                                    <button type="button" class="neigh-chip" onclick="setCheckoutNeighborhood('Nazaré')">Nazaré</button>
+                                    <button type="button" class="neigh-chip" onclick="setCheckoutNeighborhood('Pinhal')">Pinhal</button>
+                                </div>
                                 <input type="text" id="checkout-neighborhood" placeholder="Ex: Salinas, Centro, etc." autocomplete="address-level2">
                             </div>
                         </div>
@@ -592,6 +717,14 @@
 
             <!-- RODAPÉ FIXO: SEMPRE 100% VISÍVEL, NUNCA CORTADO -->
             <div class="drawer-footer">
+                <div class="total-row total-subtotal-row" id="drawer-subtotal-row" style="display: none; font-size: 13.5px; color: var(--text-muted); margin-bottom: 2px;">
+                    <span>Subtotal:</span>
+                    <span id="drawer-subtotal-price">R$ 0,00</span>
+                </div>
+                <div class="total-row total-discount-row" id="drawer-discount-row" style="display: none; font-size: 13.5px; color: #16A34A; font-weight: 700; margin-bottom: 4px;">
+                    <span id="drawer-discount-label">Desconto Cupom:</span>
+                    <span id="drawer-discount-price">- R$ 0,00</span>
+                </div>
                 <div class="total-row">
                     <span>Total Estimado:</span>
                     <span id="drawer-total-price">R$ 0,00</span>
@@ -612,6 +745,11 @@
                 </div>
                 <div class="cart-seller-notice" id="cart-seller-notice">
                     <span id="cart-notice-seller-name">Atendimento por: <strong style="color: var(--primary);">Agro Salinas</strong></span>
+                </div>
+                <div class="cart-trust-badges-mini">
+                    <span class="trust-mini-pill">🔒 Compra Segura</span>
+                    <span class="trust-mini-pill">💳 Pague na Entrega</span>
+                    <span class="trust-mini-pill">🚚 Salinas & Cidreira</span>
                 </div>
             </div>
         </div>
@@ -730,7 +868,7 @@
 
     <!-- SCRIPTS -->
     <script src="vendedores.js?v=5.2"></script>
-    <script src="products.js?v=7.9"></script>
-    <script src="app.js?v=7.9"></script>
+    <script src="products.js?v=8.0"></script>
+    <script src="app.js?v=8.0"></script>
 </body>
 </html>

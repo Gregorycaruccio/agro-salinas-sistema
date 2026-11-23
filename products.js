@@ -5,12 +5,40 @@ const STORE_CONFIG = {
     "name": "Agro Salinas",
     "slogan": "Unindo a cidade ao campo!",
     "whatsappNumber": "5551995624230",
+    "metaPixelId": "", // Insira aqui o ID do Meta Pixel (ex: '123456789012345')
+    "ga4MeasurementId": "", // Insira aqui o ID do Google Analytics 4 (ex: 'G-XXXXXXXXXX')
+    "deliveryGoal": {
+        "active": true,
+        "targetAmount": 60.00,
+        "rewardText": "Entrega Grátis / Prioritária"
+    },
     "hideWithoutImage": false,
     "requireImageForPurchase": false,
     "defaultSeller": {
         "code": "LOJA",
         "name": "Agro Salinas",
         "tag": ""
+    }
+};
+
+const COUPONS_CONFIG = {
+    "PRIMEIRACOMPRA": {
+        type: "percent",
+        value: 10,
+        description: "10% OFF no seu primeiro pedido",
+        minOrder: 40.00
+    },
+    "AGRO5": {
+        type: "percent",
+        value: 5,
+        description: "5% OFF em todo o catálogo",
+        minOrder: 0
+    },
+    "CLIENTEVIP": {
+        type: "fixed",
+        value: 10.00,
+        description: "R$ 10,00 OFF em pedidos acima de R$ 80",
+        minOrder: 80.00
     }
 };
 

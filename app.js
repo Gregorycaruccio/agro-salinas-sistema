@@ -31,6 +31,86 @@ try {
     cart = {};
 }
 
+let appliedCoupon = null;
+try {
+    const savedCoupon = localStorage.getItem("agro_salinas_coupon");
+    if (savedCoupon) appliedCoupon = JSON.parse(savedCoupon);
+} catch (e) {
+    appliedCoupon = null;
+}
+
+// --- RASTREAMENTO & ANÚNCIOS (META PIXEL & GOOGLE ANALYTICS 4) ---
+function initAnalytics() {
+    try {
+        const pixelId = (typeof STORE_CONFIG !== 'undefined' && STORE_CONFIG.metaPixelId)
+            || localStorage.getItem("agro_salinas_pixel_id")
+            || (new URLSearchParams(window.location.search).get("fb_pixel") || "").trim();
+
+        if (pixelId) {
+            try {
+                localStorage.setItem("agro_salinas_pixel_id", pixelId);
+            } catch (e) {}
+
+            if (!window.fbq) {
+                !function(f,b,e,v,n,t,s)
+                {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+                n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+                if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+                n.queue=[];t=b.createElement(e);t.async=!0;
+                t.src=v;s=b.getElementsByTagName(e)[0];
+                s.parentNode.insertBefore(t,s)}(window, document,'script',
+                'https://connect.facebook.net/en_US/fbevents.js');
+                fbq('init', pixelId);
+                fbq('track', 'PageView');
+                console.log('[Analytics] Meta Pixel ativo:', pixelId);
+            }
+        }
+
+        const ga4Id = (typeof STORE_CONFIG !== 'undefined' && STORE_CONFIG.ga4MeasurementId)
+            || localStorage.getItem("agro_salinas_ga4_id")
+            || (new URLSearchParams(window.location.search).get("ga4_id") || "").trim();
+
+        if (ga4Id) {
+            try {
+                localStorage.setItem("agro_salinas_ga4_id", ga4Id);
+            } catch (e) {}
+
+            if (!window.gtag) {
+                const gaScript = document.createElement('script');
+                gaScript.async = true;
+                gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${ga4Id}`;
+                document.head.appendChild(gaScript);
+
+                window.dataLayer = window.dataLayer || [];
+                window.gtag = function(){ dataLayer.push(arguments); };
+                gtag('js', new Date());
+                gtag('config', ga4Id);
+                console.log('[Analytics] Google Analytics 4 ativo:', ga4Id);
+            }
+        }
+    } catch (e) {
+        console.warn('[Analytics] Erro ao inicializar tags de anúncio:', e);
+    }
+}
+
+function trackEcommerceEvent(eventName, params = {}) {
+    console.log(`[Analytics: ${eventName}]`, params);
+    try {
+        if (typeof window.fbq === 'function') {
+            window.fbq('track', eventName, params);
+        }
+    } catch (e) {
+        console.warn('Erro ao disparar Meta Pixel:', e);
+    }
+    try {
+        if (typeof window.gtag === 'function') {
+            window.gtag('event', eventName, params);
+        }
+    } catch (e) {
+        console.warn('Erro ao disparar GA4:', e);
+    }
+}
+
 let currentSeller = {
     code: STORE_CONFIG.defaultSeller.code,
     name: STORE_CONFIG.defaultSeller.name,
@@ -368,6 +448,8 @@ function isIllustrativeImage(product) {
 // --- INICIALIZAÇÃO ---
 document.addEventListener("DOMContentLoaded", () => {
     initSeller();
+    initAnalytics();
+    checkAndRenderReorderBanner();
     renderWeeklyOffersCarousel();
     renderDepartmentsShelf();
     renderCategories();
@@ -1775,6 +1857,15 @@ function addToCart(productId, event) {
     }
     cart[cartKey] = (cart[cartKey] || 0) + 1;
     saveCart();
+
+    if (product) {
+        trackEcommerceEvent("AddToCart", {
+            content_name: product.name,
+            content_ids: [product.code],
+            value: product.price,
+            currency: "BRL"
+        });
+    }
     
     updateCartUI();
     updateCardActionUI(productId);
@@ -1825,21 +1916,35 @@ function updateCartQty(cartKey, delta, event) {
 
 function getCartStats() {
     let totalCount = 0;
-    let totalPrice = 0;
+    let subtotal = 0;
 
     for (let cartKey in cart) {
         const qty = cart[cartKey];
         const itemInfo = getCartItemInfo(cartKey);
         if (itemInfo && itemInfo.product) {
             totalCount += qty;
-            totalPrice += itemInfo.product.price * qty;
+            subtotal += itemInfo.product.price * qty;
         }
     }
-    return { totalCount, totalPrice };
+
+    let discountAmount = 0;
+    if (appliedCoupon && subtotal > 0) {
+        const minOrder = appliedCoupon.minOrder || 0;
+        if (subtotal >= minOrder) {
+            if (appliedCoupon.type === "percent") {
+                discountAmount = (subtotal * appliedCoupon.value) / 100;
+            } else if (appliedCoupon.type === "fixed") {
+                discountAmount = Math.min(subtotal, appliedCoupon.value);
+            }
+        }
+    }
+
+    const totalPrice = Math.max(0, subtotal - discountAmount);
+    return { totalCount, subtotal, discountAmount, totalPrice, appliedCoupon };
 }
 
 function updateCartUI() {
-    const { totalCount, totalPrice } = getCartStats();
+    const { totalCount, subtotal, discountAmount, totalPrice } = getCartStats();
     const floatingBar = document.getElementById("floating-cart-bar");
     const countBadge = document.getElementById("cart-count-badge");
     const totalEl = document.getElementById("cart-total-text");
@@ -1856,6 +1961,8 @@ function updateCartUI() {
             topCartBtn.classList.remove("has-items");
         }
     }
+
+    updateCartGoalProgress();
 
     if (totalCount > 0) {
         if (floatingBar) {
@@ -1882,6 +1989,15 @@ function openCartDrawer() {
     renderCartDrawerItems();
     modal.classList.add("active");
 
+    const { totalCount, totalPrice } = getCartStats();
+    if (totalCount > 0) {
+        trackEcommerceEvent("InitiateCheckout", {
+            value: Number(totalPrice.toFixed(2)),
+            currency: "BRL",
+            num_items: totalCount
+        });
+    }
+
     // Restaura dados salvos do cliente e entrega se existirem
     try {
         const savedName = localStorage.getItem("agro_salinas_customer_name");
@@ -1896,7 +2012,10 @@ function openCartDrawer() {
 
         if (savedName && inputName && !inputName.value) inputName.value = savedName;
         if (savedPhone && inputPhone && !inputPhone.value) inputPhone.value = savedPhone;
-        if (savedBairro && inputBairro && !inputBairro.value) inputBairro.value = savedBairro;
+        if (savedBairro && inputBairro && !inputBairro.value) {
+            inputBairro.value = savedBairro;
+            setCheckoutNeighborhood(savedBairro);
+        }
         if (savedEnd && inputEnd && !inputEnd.value) inputEnd.value = savedEnd;
     } catch (e) {
         console.warn("Storage de endereço inacessível:", e);
@@ -1950,12 +2069,22 @@ function toggleFulfillmentFields(type) {
 function renderCartDrawerItems() {
     const container = document.getElementById("cart-items-list");
     const totalEl = document.getElementById("drawer-total-price");
+    const subtotalRow = document.getElementById("drawer-subtotal-row");
+    const subtotalEl = document.getElementById("drawer-subtotal-price");
+    const discountRow = document.getElementById("drawer-discount-row");
+    const discountLabel = document.getElementById("drawer-discount-label");
+    const discountEl = document.getElementById("drawer-discount-price");
     const fulfillmentSection = document.getElementById("checkout-fulfillment-section");
     const paymentSection = document.getElementById("payment-method-selector");
     const checkoutBtn = document.getElementById("btn-cart-checkout");
+    const couponCard = document.getElementById("cart-coupon-card");
+    const couponInput = document.getElementById("cart-coupon-input");
+    const couponFeedback = document.getElementById("coupon-feedback");
     if (!container) return;
 
-    const { totalCount, totalPrice } = getCartStats();
+    const { totalCount, subtotal, discountAmount, totalPrice, appliedCoupon: coupon } = getCartStats();
+
+    updateCartGoalProgress();
 
     if (totalCount === 0) {
         container.innerHTML = `
@@ -1966,6 +2095,9 @@ function renderCartDrawerItems() {
             </div>
         `;
         if (totalEl) totalEl.textContent = "R$ 0,00";
+        if (subtotalRow) subtotalRow.style.display = "none";
+        if (discountRow) discountRow.style.display = "none";
+        if (couponCard) couponCard.style.display = "none";
         if (fulfillmentSection) fulfillmentSection.style.display = "none";
         if (paymentSection) paymentSection.style.display = "none";
         const recSection = document.getElementById("cart-recommendations-section");
@@ -1984,6 +2116,7 @@ function renderCartDrawerItems() {
         return;
     }
 
+    if (couponCard) couponCard.style.display = "block";
     const clearBtn = document.getElementById("btn-clear-cart");
     if (clearBtn) clearBtn.style.display = "inline-flex";
     const shareBtn = document.getElementById("btn-share-cart");
@@ -2008,8 +2141,8 @@ function renderCartDrawerItems() {
         const variant = itemInfo.variant;
         const isGranel = product.category === 'granel';
         const unitPrice = `R$ ${product.price.toFixed(2).replace('.', ',')}`;
-        const subtotal = `R$ ${(product.price * qty).toFixed(2).replace('.', ',')}`;
-        const priceDisplay = qty > 1 ? `${unitPrice} un. • <strong>Total: ${subtotal}</strong>` : unitPrice;
+        const itemSubtotal = `R$ ${(product.price * qty).toFixed(2).replace('.', ',')}`;
+        const priceDisplay = qty > 1 ? `${unitPrice} un. • <strong>Total: ${itemSubtotal}</strong>` : unitPrice;
         const title = toTitleCase(product.name);
         const granelBadge = isGranel && product.badge ? `<span style="font-size: 11px; background: #E8F5EE; color: var(--primary); padding: 1px 6px; border-radius: 4px; font-weight: 700; margin-left: 4px;">⚖️ ${product.badge}</span>` : '';
         const isSize = itemInfo.baseProduct && itemInfo.baseProduct.variationType === 'size';
@@ -2033,10 +2166,253 @@ function renderCartDrawerItems() {
     }
 
     container.innerHTML = itemsHtml;
+
+    // Atualização de totais, subtotal e desconto de cupom
+    if (coupon && discountAmount > 0) {
+        if (subtotalRow) {
+            subtotalRow.style.display = "flex";
+            if (subtotalEl) subtotalEl.textContent = `R$ ${subtotal.toFixed(2).replace('.', ',')}`;
+        }
+        if (discountRow) {
+            discountRow.style.display = "flex";
+            if (discountLabel) discountLabel.textContent = `Desconto Cupom (${coupon.code}):`;
+            if (discountEl) discountEl.textContent = `- R$ ${discountAmount.toFixed(2).replace('.', ',')}`;
+        }
+        if (couponFeedback) {
+            couponFeedback.style.display = "flex";
+            couponFeedback.className = "coupon-feedback success";
+            couponFeedback.innerHTML = `<span>✅ Cupom <strong>${coupon.code}</strong> ativo (${coupon.description})</span> <button type="button" class="btn-remove-coupon" onclick="removeCoupon()">Remover</button>`;
+        }
+        if (couponInput && !couponInput.value) couponInput.value = coupon.code;
+    } else {
+        if (subtotalRow) subtotalRow.style.display = "none";
+        if (discountRow) discountRow.style.display = "none";
+        if (couponFeedback && !coupon) couponFeedback.style.display = "none";
+    }
+
     if (totalEl) totalEl.textContent = `R$ ${totalPrice.toFixed(2).replace('.', ',')}`;
 
     // Renderiza sugestões inteligentes para aumentar o ticket médio
     renderCartRecommendations();
+}
+
+// --- BARRA DINÂMICA DE BENEFÍCIO / META DE ENTREGA NO CARRINHO ---
+function updateCartGoalProgress() {
+    const goalCard = document.getElementById("cart-goal-card");
+    const goalText = document.getElementById("cart-goal-text");
+    const goalFill = document.getElementById("cart-goal-fill");
+    if (!goalCard || !goalText || !goalFill) return;
+
+    const goalConfig = (typeof STORE_CONFIG !== 'undefined' && STORE_CONFIG.deliveryGoal) 
+        ? STORE_CONFIG.deliveryGoal 
+        : { active: true, targetAmount: 60.00, rewardText: "Entrega Grátis / Prioritária" };
+
+    if (!goalConfig.active) {
+        goalCard.style.display = "none";
+        return;
+    }
+
+    const { subtotal } = getCartStats();
+    if (subtotal <= 0) {
+        goalCard.style.display = "none";
+        return;
+    }
+
+    goalCard.style.display = "block";
+    const target = goalConfig.targetAmount || 60;
+    const pct = Math.min(100, Math.round((subtotal / target) * 100));
+    goalFill.style.width = `${pct}%`;
+
+    if (subtotal >= target) {
+        goalCard.classList.add("goal-reached");
+        goalText.innerHTML = `🎉 <strong>Parabéns!</strong> Você garantiu <strong>${goalConfig.rewardText}</strong>!`;
+    } else {
+        goalCard.classList.remove("goal-reached");
+        const remaining = (target - subtotal).toFixed(2).replace('.', ',');
+        goalText.innerHTML = `Faltam <strong>R$ ${remaining}</strong> para liberar <strong>${goalConfig.rewardText}</strong>!`;
+    }
+}
+
+// --- CONTROLE DE CUPOM DE DESCONTO ---
+function handleApplyCoupon() {
+    const input = document.getElementById("cart-coupon-input");
+    const code = input ? input.value.trim().toUpperCase() : "";
+    const feedback = document.getElementById("coupon-feedback");
+
+    if (!code) {
+        if (feedback) {
+            feedback.style.display = "flex";
+            feedback.className = "coupon-feedback error";
+            feedback.innerHTML = "<span>⚠️ Por favor, digite o código do cupom.</span>";
+        }
+        return;
+    }
+
+    const coupon = (typeof COUPONS_CONFIG !== 'undefined' && COUPONS_CONFIG[code]) ? COUPONS_CONFIG[code] : null;
+    if (!coupon) {
+        if (feedback) {
+            feedback.style.display = "flex";
+            feedback.className = "coupon-feedback error";
+            feedback.innerHTML = `<span>⚠️ Cupom <strong>${code}</strong> não é válido.</span>`;
+        }
+        return;
+    }
+
+    const { subtotal } = getCartStats();
+    if (coupon.minOrder && subtotal < coupon.minOrder) {
+        if (feedback) {
+            feedback.style.display = "flex";
+            feedback.className = "coupon-feedback error";
+            feedback.innerHTML = `<span>⚠️ Válido para compras a partir de R$ ${coupon.minOrder.toFixed(2).replace('.', ',')}.</span>`;
+        }
+        return;
+    }
+
+    appliedCoupon = { code, ...coupon };
+    try {
+        localStorage.setItem("agro_salinas_coupon", JSON.stringify(appliedCoupon));
+    } catch (e) {}
+
+    updateCartUI();
+    renderCartDrawerItems();
+    showToast(`🎉 Cupom ${code} aplicado com sucesso!`);
+}
+
+function removeCoupon() {
+    appliedCoupon = null;
+    try {
+        localStorage.removeItem("agro_salinas_coupon");
+    } catch (e) {}
+
+    const input = document.getElementById("cart-coupon-input");
+    if (input) input.value = "";
+
+    const feedback = document.getElementById("coupon-feedback");
+    if (feedback) feedback.style.display = "none";
+
+    updateCartUI();
+    renderCartDrawerItems();
+    showToast("Cupom removido.");
+}
+
+// --- CHIPS RÁPIDOS DE BAIRRO NO CHECKOUT ---
+function setCheckoutNeighborhood(name) {
+    const input = document.getElementById("checkout-neighborhood");
+    if (input) {
+        input.value = name;
+        try {
+            localStorage.setItem("agro_salinas_neighborhood", name);
+        } catch (e) {}
+    }
+    document.querySelectorAll(".neigh-chip").forEach(chip => {
+        if (chip.textContent.trim().toLowerCase() === name.toLowerCase()) {
+            chip.classList.add("selected");
+        } else {
+            chip.classList.remove("selected");
+        }
+    });
+}
+
+// --- BANNER REPETIR ÚLTIMO PEDIDO (FIDELIZAÇÃO) ---
+function checkAndRenderReorderBanner() {
+    const banner = document.getElementById("reorder-banner-section");
+    const summaryEl = document.getElementById("reorder-summary-text");
+    if (!banner || !summaryEl) return;
+
+    // Se o cliente dispensou recentemente (últimos 2 dias)
+    const dismissedAt = localStorage.getItem("agro_salinas_reorder_dismissed");
+    if (dismissedAt && (Date.now() - Number(dismissedAt)) < 2 * 24 * 60 * 60 * 1000) {
+        banner.style.display = "none";
+        return;
+    }
+
+    let lastOrder = null;
+    try {
+        lastOrder = JSON.parse(localStorage.getItem("agro_salinas_last_order") || "null");
+    } catch (e) {
+        lastOrder = null;
+    }
+
+    if (!lastOrder || !lastOrder.items || !Array.isArray(lastOrder.items) || lastOrder.items.length === 0) {
+        banner.style.display = "none";
+        return;
+    }
+
+    // Exibe apenas se o pedido tem menos de 60 dias
+    const orderDate = new Date(lastOrder.timestamp || lastOrder.date || Date.now());
+    const daysAgo = Math.floor((Date.now() - orderDate.getTime()) / (1000 * 60 * 60 * 24));
+    if (daysAgo > 60) {
+        banner.style.display = "none";
+        return;
+    }
+
+    const itemsSummary = lastOrder.items.map(i => `${i.qty}x ${i.name}`).slice(0, 2).join(', ');
+    const moreCount = lastOrder.items.length > 2 ? ` (+${lastOrder.items.length - 2} itens)` : '';
+    const totalFormatted = `R$ ${Number(lastOrder.totalPrice || 0).toFixed(2).replace('.', ',')}`;
+
+    summaryEl.innerHTML = `<strong>${itemsSummary}${moreCount}</strong> • Total: <strong>${totalFormatted}</strong>`;
+    banner.style.display = "block";
+}
+
+function dismissReorderBanner() {
+    const banner = document.getElementById("reorder-banner-section");
+    if (banner) banner.style.display = "none";
+    try {
+        localStorage.setItem("agro_salinas_reorder_dismissed", Date.now().toString());
+    } catch (e) {}
+}
+
+function repeatLastOrder() {
+    let lastOrder = null;
+    try {
+        lastOrder = JSON.parse(localStorage.getItem("agro_salinas_last_order") || "null");
+    } catch (e) {
+        lastOrder = null;
+    }
+
+    if (!lastOrder || !lastOrder.cartSnapshot) {
+        showToast("⚠️ Não foi possível carregar os dados do pedido anterior.");
+        return;
+    }
+
+    cart = { ...lastOrder.cartSnapshot };
+    saveCart();
+    updateCartUI();
+    renderCartDrawerItems();
+    openCartDrawer();
+    showToast("🔁 Itens do seu último pedido carregados na sacola!");
+}
+
+// --- FILTRO POR MARCA EM DESTAQUE ---
+function filterByBrand(brandName) {
+    const searchInput = document.getElementById("search-input");
+    if (searchInput) {
+        searchInput.value = brandName;
+    }
+    searchQuery = brandName;
+
+    // Atualiza estado visual dos pills de marca
+    document.querySelectorAll(".brand-pill").forEach(pill => {
+        if (pill.textContent.trim().toLowerCase() === brandName.toLowerCase()) {
+            pill.classList.add("active");
+        } else {
+            pill.classList.remove("active");
+        }
+    });
+
+    const shelfSection = document.getElementById("departments-shelf-section");
+    if (shelfSection) {
+        shelfSection.style.display = "none";
+    }
+    document.body.classList.remove("home-view");
+
+    renderProducts();
+
+    const titleEl = document.getElementById("section-title");
+    if (titleEl) {
+        titleEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    showToast(`🔍 Filtrando marca: ${brandName}`);
 }
 
 // --- FUNÇÃO PARA ESVAZIAR O CARRINHO DE COMPRAS ---
@@ -2202,7 +2578,7 @@ function toggleNeedChange(needChangeValue) {
 
 // --- GERAÇÃO DE MENSAGEM DO WHATSAPP (PRESERVA TODAS AS REGRAS DE GRANEL & ENCODE SEGURO) ---
 function checkoutWhatsApp() {
-    const { totalCount, totalPrice } = getCartStats();
+    const { totalCount, subtotal, discountAmount, totalPrice, appliedCoupon } = getCartStats();
     if (totalCount === 0) {
         showToast("Seu carrinho está vazio!");
         return;
@@ -2386,6 +2762,13 @@ function checkoutWhatsApp() {
     const greeting = `Olá, Agro Salinas! Gostaria de fazer este pedido:`;
     const customerLine = `👤 *Cliente:* ${customerName}\n📱 *WhatsApp:* ${customerPhone}`;
 
+    let discountLine = "";
+    if (appliedCoupon && discountAmount > 0) {
+        discountLine = `💵 *Subtotal:* R$ ${subtotal.toFixed(2).replace('.', ',')}\n🎟️ *Cupom:* ${appliedCoupon.code} (-R$ ${discountAmount.toFixed(2).replace('.', ',')})\n💰 *TOTAL COM DESCONTO: R$ ${totalPrice.toFixed(2).replace('.', ',')}*\n`;
+    } else {
+        discountLine = `💰 *TOTAL: R$ ${totalPrice.toFixed(2).replace('.', ',')}*\n`;
+    }
+
     const message = 
 `🐾 *NOVO PEDIDO — AGRO SALINAS*
 ════════════════════════════════
@@ -2396,8 +2779,7 @@ ${customerLine}
 📋 *ITENS PARA SEPARAÇÃO:*
 ${itemsText}
 ────────────────────────────────
-💰 *TOTAL: R$ ${totalPrice.toFixed(2).replace('.', ',')}*
-💳 *Pagamento:* ${paymentDetailsText}
+${discountLine}💳 *Pagamento:* ${paymentDetailsText}
 
 ${fulfillmentDetailsText}
 
@@ -2405,6 +2787,37 @@ ${fulfillmentDetailsText}
 ${sellerTag}📱 *Origem:* Catálogo Digital Agro Salinas
 
 Poderia me confirmar a disponibilidade e o prazo de separação/despacho? Obrigado!`;
+
+    // Registra o evento de compra para Meta Ads (Pixel) e Google Analytics
+    trackEcommerceEvent("Purchase", {
+        value: Number(totalPrice.toFixed(2)),
+        currency: "BRL",
+        content_type: "product",
+        contents: itemsJsonForDb.map(i => ({ id: i.code, quantity: i.qty, item_price: i.unitPrice })),
+        num_items: totalCount,
+        coupon: appliedCoupon ? appliedCoupon.code : "",
+        fulfillment: fulfillmentType,
+        payment_method: paymentSummaryForDb
+    });
+
+    // Salva o pedido localmente para permitir "Repetir Último Pedido"
+    try {
+        const orderRecord = {
+            timestamp: Date.now(),
+            customerName: customerName,
+            customerPhone: customerPhone,
+            fulfillmentType: fulfillmentType,
+            address: addressSummaryForDb,
+            paymentMethod: paymentSummaryForDb,
+            items: itemsJsonForDb,
+            cartSnapshot: { ...cart },
+            totalPrice: Number(totalPrice.toFixed(2))
+        };
+        localStorage.setItem("agro_salinas_last_order", JSON.stringify(orderRecord));
+        checkAndRenderReorderBanner();
+    } catch (e) {
+        console.warn("Erro ao salvar histórico do último pedido:", e);
+    }
 
     // Registra o pedido no banco de dados (Supabase) automaticamente em segundo plano
     if (typeof saveOrderToSupabase === "function") {
@@ -2516,6 +2929,13 @@ ${sellerTag}
 📱 *Origem:* Catálogo Digital Agro Salinas`;
         }
     }
+
+    trackEcommerceEvent("Lead", {
+        content_name: prodTitle,
+        content_ids: [displayCode],
+        value: Number(qvFinalPrice.toFixed(2)),
+        currency: "BRL"
+    });
 
     const whatsappUrl = `https://wa.me/${targetWhatsapp}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, "_blank");
@@ -3072,6 +3492,14 @@ function showToast(message) {
 function openQuickView(productId) {
     const product = PRODUCTS.find(p => p.id.toString() === productId.toString());
     if (!product) return;
+
+    trackEcommerceEvent("ViewContent", {
+        content_name: product.name,
+        content_ids: [product.code],
+        content_category: product.category,
+        value: product.price,
+        currency: "BRL"
+    });
 
     const modal = document.getElementById("quickview-modal");
     const modalContent = document.getElementById("quickview-modal-card");

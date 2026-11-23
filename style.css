@@ -4885,6 +4885,13 @@ body.home-view .desktop-only-tags {
     display: none !important;
 }
 
+/* ESCONDE SEÇÕES EXCLUSIVAS DA HOME QUANDO HOUVER BUSCA OU CATEGORIA ATIVA */
+body:not(.home-view) .popular-brands-section,
+body:not(.home-view) .trust-badges-section,
+body:not(.home-view) .reorder-banner-section {
+    display: none !important;
+}
+
 /* RESPONSIVIDADE MOBILE */
 @media (max-width: 768px) {
     .departments-shelf-section {
@@ -5306,6 +5313,471 @@ body.home-view .desktop-only-tags {
 
 .footer-ig-link:hover {
     opacity: 0.8;
+}
+
+/* ==========================================================================
+   NOVOS COMPONENTES ESTRATÉGICOS: REORDENAÇÃO, MARCAS, CONFIANÇA & CARRINHO
+   ========================================================================== */
+
+/* 1. BANNER REPETIR ÚLTIMO PEDIDO */
+.reorder-banner-section {
+    max-width: var(--container-max-width);
+    margin: 12px auto 8px auto;
+    padding: 0 16px;
+}
+
+.reorder-banner-card {
+    background: linear-gradient(135deg, #ECFDF5 0%, #F0FDF4 100%);
+    border: 1.5px solid #A7F3D0;
+    border-radius: var(--radius-md);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.08);
+}
+
+.reorder-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+}
+
+.reorder-icon {
+    font-size: 28px;
+    line-height: 1;
+}
+
+.reorder-texts {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.reorder-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #047857;
+    text-transform: uppercase;
+}
+
+.reorder-title {
+    font-size: 15px;
+    font-weight: 750;
+    color: var(--primary-dark);
+    margin: 0;
+}
+
+.reorder-summary {
+    font-size: 12.5px;
+    color: #334155;
+    margin: 0;
+}
+
+.reorder-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.btn-reorder-repeat {
+    background: #059669;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 999px;
+    padding: 9px 18px;
+    font-size: 13.5px;
+    font-weight: 750;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(5, 150, 105, 0.25);
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.btn-reorder-repeat:hover {
+    background: #047857;
+    transform: translateY(-1px);
+}
+
+.btn-reorder-dismiss {
+    background: transparent;
+    border: none;
+    color: #64748B;
+    font-size: 16px;
+    font-weight: 700;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.18s ease;
+}
+
+.btn-reorder-dismiss:hover {
+    background: rgba(0,0,0,0.06);
+    color: #0F172A;
+}
+
+/* 2. MARCAS MAIS BUSCADAS */
+.popular-brands-section {
+    max-width: var(--container-max-width);
+    margin: 14px auto 6px auto;
+    padding: 0 16px;
+}
+
+.popular-brands-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow: hidden;
+}
+
+.brands-title-pill {
+    font-size: 12.5px;
+    font-weight: 750;
+    color: var(--primary);
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    background: rgba(27, 67, 46, 0.08);
+    padding: 6px 12px;
+    border-radius: 999px;
+}
+
+.popular-brands-scroll {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 0;
+}
+
+.popular-brands-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.brand-pill {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    transition: all 0.18s ease;
+}
+
+.brand-pill:hover, .brand-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFFFFF;
+    transform: translateY(-1px);
+}
+
+/* 3. SELOS DE CONFIANÇA (TRUST BADGES) */
+.trust-badges-section {
+    max-width: var(--container-max-width);
+    margin: 18px auto 20px auto;
+    padding: 0 16px;
+}
+
+.trust-badges-container {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+}
+
+.trust-badge-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.trust-badge-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+    border-color: #CBD5E1;
+}
+
+.trust-badge-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(27,67,46,0.1), rgba(27,67,46,0.04));
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.trust-badge-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.trust-badge-content strong {
+    font-size: 13.5px;
+    font-weight: 750;
+    color: var(--text-main);
+}
+
+.trust-badge-content span {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+
+/* 4. BARRA DE META DE ENTREGA NO CARRINHO */
+.cart-goal-card {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    transition: all 0.3s ease;
+}
+
+.cart-goal-card.goal-reached {
+    background: #ECFDF5;
+    border-color: #A7F3D0;
+}
+
+.cart-goal-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #1E293B;
+    margin-bottom: 8px;
+}
+
+.cart-goal-icon {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.cart-goal-track {
+    width: 100%;
+    height: 7px;
+    background: #E2E8F0;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.cart-goal-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #10B981, #059669);
+    border-radius: 999px;
+    transition: width 0.4s ease;
+}
+
+/* 5. CARD DE CUPOM DE DESCONTO */
+.cart-coupon-card {
+    background: #FFFFFF;
+    border: 1px dashed #CBD5E1;
+    border-radius: var(--radius-md);
+    padding: 12px;
+    margin-top: 14px;
+    margin-bottom: 12px;
+}
+
+.coupon-input-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.coupon-icon-tag {
+    font-size: 17px;
+    line-height: 1;
+}
+
+.coupon-input-group input {
+    flex: 1;
+    border: 1px solid #CBD5E1;
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--text-main);
+    background: #F8FAFC;
+}
+
+.coupon-input-group input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: #FFFFFF;
+}
+
+.coupon-input-group button {
+    background: var(--primary);
+    color: #FFFFFF;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background 0.18s ease;
+    white-space: nowrap;
+}
+
+.coupon-input-group button:hover {
+    background: var(--primary-dark);
+}
+
+.coupon-feedback {
+    margin-top: 8px;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.coupon-feedback.success {
+    background: #ECFDF5;
+    color: #047857;
+    border: 1px solid #A7F3D0;
+    font-weight: 600;
+}
+
+.coupon-feedback.error {
+    background: #FEF2F2;
+    color: #B91C1C;
+    border: 1px solid #FECACA;
+}
+
+.btn-remove-coupon {
+    background: transparent;
+    border: none;
+    color: #B91C1C;
+    font-size: 11px;
+    font-weight: 750;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0 4px;
+}
+
+/* 6. CHIPS RÁPIDOS DE BAIRRO */
+.quick-neighborhood-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.neigh-chip {
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    color: #475569;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.neigh-chip:hover, .neigh-chip.selected {
+    background: var(--primary);
+    color: #FFFFFF;
+    border-color: var(--primary);
+}
+
+/* 7. MINI SELOS DE SEGURANÇA NO RODAPÉ DO CARRINHO */
+.cart-trust-badges-mini {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+.trust-mini-pill {
+    font-size: 11px;
+    font-weight: 650;
+    color: #64748B;
+    background: #F1F5F9;
+    padding: 4px 9px;
+    border-radius: 999px;
+}
+
+/* ESCONDE SEÇÕES EXCLUSIVAS DA HOME QUANDO HOUVER BUSCA OU CATEGORIA ATIVA */
+body:not(.home-view) .popular-brands-section,
+body:not(.home-view) .trust-badges-section,
+body:not(.home-view) .reorder-banner-section {
+    display: none !important;
+}
+
+/* RESPONSIVIDADE MOBILE */
+@media (max-width: 768px) {
+    .trust-badges-container {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+    
+    .trust-badge-card {
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .trust-badge-icon-box {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+    }
+
+    .trust-badge-icon-box svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .trust-badge-content strong {
+        font-size: 12px;
+    }
+
+    .trust-badge-content span {
+        font-size: 10.5px;
+    }
+
+    .reorder-banner-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .reorder-banner-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .btn-reorder-repeat {
+        flex: 1;
+        text-align: center;
+    }
 }
 
 
