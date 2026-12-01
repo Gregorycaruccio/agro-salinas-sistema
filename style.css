@@ -5546,50 +5546,6 @@ body:not(.home-view) .reorder-banner-section {
     line-height: 1.35;
 }
 
-/* 4. BARRA DE META DE ENTREGA NO CARRINHO */
-.cart-goal-card {
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
-    border-radius: var(--radius-md);
-    padding: 12px 14px;
-    margin-bottom: 14px;
-    transition: all 0.3s ease;
-}
-
-.cart-goal-card.goal-reached {
-    background: #ECFDF5;
-    border-color: #A7F3D0;
-}
-
-.cart-goal-top {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
-    color: #1E293B;
-    margin-bottom: 8px;
-}
-
-.cart-goal-icon {
-    font-size: 16px;
-    line-height: 1;
-}
-
-.cart-goal-track {
-    width: 100%;
-    height: 7px;
-    background: #E2E8F0;
-    border-radius: 999px;
-    overflow: hidden;
-}
-
-.cart-goal-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #10B981, #059669);
-    border-radius: 999px;
-    transition: width 0.4s ease;
-}
-
 /* 5. CARD DE CUPOM DE DESCONTO */
 .cart-coupon-card {
     background: #FFFFFF;

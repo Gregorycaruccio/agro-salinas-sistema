@@ -1962,8 +1962,6 @@ function updateCartUI() {
         }
     }
 
-    updateCartGoalProgress();
-
     if (totalCount > 0) {
         if (floatingBar) {
             floatingBar.classList.add("active");
@@ -2084,8 +2082,6 @@ function renderCartDrawerItems() {
 
     const { totalCount, subtotal, discountAmount, totalPrice, appliedCoupon: coupon } = getCartStats();
 
-    updateCartGoalProgress();
-
     if (totalCount === 0) {
         container.innerHTML = `
             <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
@@ -2194,43 +2190,6 @@ function renderCartDrawerItems() {
 
     // Renderiza sugestões inteligentes para aumentar o ticket médio
     renderCartRecommendations();
-}
-
-// --- BARRA DINÂMICA DE BENEFÍCIO / META DE ENTREGA NO CARRINHO ---
-function updateCartGoalProgress() {
-    const goalCard = document.getElementById("cart-goal-card");
-    const goalText = document.getElementById("cart-goal-text");
-    const goalFill = document.getElementById("cart-goal-fill");
-    if (!goalCard || !goalText || !goalFill) return;
-
-    const goalConfig = (typeof STORE_CONFIG !== 'undefined' && STORE_CONFIG.deliveryGoal) 
-        ? STORE_CONFIG.deliveryGoal 
-        : { active: true, targetAmount: 60.00, rewardText: "Entrega Grátis / Prioritária" };
-
-    if (!goalConfig.active) {
-        goalCard.style.display = "none";
-        return;
-    }
-
-    const { subtotal } = getCartStats();
-    if (subtotal <= 0) {
-        goalCard.style.display = "none";
-        return;
-    }
-
-    goalCard.style.display = "block";
-    const target = goalConfig.targetAmount || 60;
-    const pct = Math.min(100, Math.round((subtotal / target) * 100));
-    goalFill.style.width = `${pct}%`;
-
-    if (subtotal >= target) {
-        goalCard.classList.add("goal-reached");
-        goalText.innerHTML = `🎉 <strong>Parabéns!</strong> Você garantiu <strong>${goalConfig.rewardText}</strong>!`;
-    } else {
-        goalCard.classList.remove("goal-reached");
-        const remaining = (target - subtotal).toFixed(2).replace('.', ',');
-        goalText.innerHTML = `Faltam <strong>R$ ${remaining}</strong> para liberar <strong>${goalConfig.rewardText}</strong>!`;
-    }
 }
 
 // --- CONTROLE DE CUPOM DE DESCONTO ---

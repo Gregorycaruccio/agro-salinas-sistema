@@ -7,11 +7,6 @@ const STORE_CONFIG = {
     "whatsappNumber": "5551995624230",
     "metaPixelId": "", // Insira aqui o ID do Meta Pixel (ex: '123456789012345')
     "ga4MeasurementId": "", // Insira aqui o ID do Google Analytics 4 (ex: 'G-XXXXXXXXXX')
-    "deliveryGoal": {
-        "active": true,
-        "targetAmount": 60.00,
-        "rewardText": "Entrega Grátis / Prioritária"
-    },
     "hideWithoutImage": false,
     "requireImageForPurchase": false,
     "defaultSeller": {
